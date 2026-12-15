@@ -4,4 +4,3 @@ The agent drafts content; this package enforces every rule. Standard library onl
 """
 
 __version__ = "0.1.1-rc.1"
-SCHEMA_VERSION = 1

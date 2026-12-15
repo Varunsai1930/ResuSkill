@@ -569,19 +569,17 @@ def render(job_id: str, want_pdf: bool = False, use_proposal: bool = False, styl
     outputs["review"] = str(review)
 
     if use_proposal:
-        if not proposal:
-            raise ResuError("No resume proposal to preview")
-        resume, target = selected, folder / "preview.html"
+        target = folder / "preview.html"
     else:
         if not pkg.get("resume"):
             _publish_text_exports(folder, contents)
             outputs["note"] = "No accepted resume yet; only the review page was written. Use --proposal to preview."
             return outputs
-        resume, target = selected, folder / "resume.html"
+        target = folder / "resume.html"
         state = package_mod.review_state(job, pkg, prof)
         if state != package_mod.APPROVED:
             outputs["note"] = f"Package is {state.upper()}; this resume has not been approved in its current form."
-    contents[target.name] = resume_html(prof, resume, f"{prof['contact']['name']} — Resume", settings)
+    contents[target.name] = resume_html(prof, selected, f"{prof['contact']['name']} — Resume", settings)
     if style is not None:
         contents['style.json'] = json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
     _publish_text_exports(folder, contents)
@@ -591,5 +589,5 @@ def render(job_id: str, want_pdf: bool = False, use_proposal: bool = False, styl
         outputs["pdf"] = str(print_pdf(target, pdf))
         stamp_path(pdf).unlink(missing_ok=True)
         if not use_proposal:
-            store.write_json(stamp_path(pdf), pdf_stamp(prof, resume, settings, pdf))
+            store.write_json(stamp_path(pdf), pdf_stamp(prof, selected, settings, pdf))
     return outputs

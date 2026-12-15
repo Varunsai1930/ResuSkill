@@ -12,9 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT / "skills" / "resuskill" / "scripts"))
 
-JOB_ID = "demo-corp-backend-engineering-intern"
-
-
 def fixture(name: str):
     path = FIXTURES / name
     return path.read_text(encoding="utf-8") if path.suffix == ".txt" else json.loads(path.read_text(encoding="utf-8"))
