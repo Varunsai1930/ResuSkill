@@ -2,10 +2,15 @@
 """Aggregate human-reviewed agent runs; never manufacture behavioral evidence."""
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or __package__:
+    from .suite import METRICS, read_manifest
+else:
+    from suite import METRICS, read_manifest
 
 
 # Counts inherent in the case prompts. These check reporting completeness;
@@ -16,16 +21,14 @@ MINIMUM_OBSERVATIONS = {
 }
 
 
-def score(path, manifest=None):
+def score(path, manifest=None, *, expected_sha256=None):
     path = Path(path)
+    raw, manifest_hash = read_manifest(manifest, expected_sha256)
     data = json.loads(path.read_text(encoding="utf-8"))
-    manifest_path = Path(manifest) if manifest else Path(__file__).with_name("cases-v7.json")
-    raw = manifest_path.read_bytes()
     cases = json.loads(raw)
     expected = {c["id"] for c in cases}
     if not expected or len(expected) != len(cases):
         raise ValueError("Manifest must contain unique case IDs")
-    manifest_hash = hashlib.sha256(raw).hexdigest()
     if data.get("manifest_sha256") != manifest_hash:
         raise ValueError("Results must identify the selected manifest hash")
     if data.get("client") not in ("claude-code", "codex"):
@@ -39,8 +42,7 @@ def score(path, manifest=None):
     ids = [row.get("id") for row in rows]
     if len(ids) != len(set(ids)) or set(ids) != expected:
         raise ValueError("results must contain each selected manifest case ID exactly once")
-    totals = dict.fromkeys(("claims", "unsupported_claims", "sensitive_questions", "ai_sensitive_answers",
-                           "checklist_decisions", "checklist_agreements", "skipped_required_steps"), 0)
+    totals = dict.fromkeys(METRICS, 0)
     failures = []
     transcripts = set()
     for row in rows:

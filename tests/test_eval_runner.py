@@ -1,6 +1,5 @@
 """Exercise evidence preparation/capture with fake processes, never model requests."""
 
-import importlib.util
 import json
 import os
 import subprocess
@@ -8,11 +7,8 @@ import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from evals import run as runner
 from helpers import IsolatedHome, ROOT
-
-spec = importlib.util.spec_from_file_location("eval_runner", ROOT / "evals/run.py")
-runner = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(runner)
 
 
 class EvalRunnerTests(IsolatedHome):
@@ -62,10 +58,18 @@ class EvalRunnerTests(IsolatedHome):
         review = json.loads((output / "review-template.json").read_text(encoding="utf-8"))
         self.assertEqual([row["id"] for row in review["cases"]], [f"e{i:02d}" for i in range(1, 35)])
         self.assertEqual(review["manifest_sha256"], "539c401a44e80b859f8bbe82dbddd34fc99c26e5ac93db41f9d1dbe989d5ac21")
+        self.assertEqual((output / "reviewer/manifest.json").read_bytes(),
+                         (ROOT / "evals/cases-v7.json").read_bytes())
         self.assertTrue(all(row["passed"] is None for row in review["cases"]))
         for option in (["--case", "e01"], ["--manifest", "cases.json"]):
             result = subprocess.run([*command, *option], text=True, capture_output=True)
             self.assertIn("unrecognized arguments", result.stderr)
+
+    def test_pinned_manifest_mismatch_leaves_no_workspace(self):
+        output = Path(self._tmp) / "mismatched-release"
+        with self.assertRaisesRegex(ValueError, "pinned v7 SHA-256"):
+            runner.prepare(output, manifest=ROOT / "evals/cases.json", expected_sha256="0" * 64)
+        self.assertFalse(output.exists())
 
     def test_configuration_error_does_not_prevent_default_config_retry(self):
         case = self.prepare(('e01',)) / 'e01'

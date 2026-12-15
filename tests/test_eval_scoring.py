@@ -1,17 +1,13 @@
 """Test the score calculator with synthetic test records, not client evaluation results."""
 
 import hashlib
-import importlib.util
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+from evals import score as scorer
 from helpers import IsolatedHome, ROOT
-
-spec = importlib.util.spec_from_file_location("eval_score", ROOT / "evals/score.py")
-scorer = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(scorer)
 
 
 class EvalScoringTests(IsolatedHome):

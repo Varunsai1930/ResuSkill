@@ -25,6 +25,7 @@ files = [
     "evals/release.py",
     "evals/run.py",
     "evals/score.py",
+    "evals/suite.py",
     "tools/check_copy.py",
     "tools/check_exports.py",
     "skills/resuskill/scripts/resuskill_core/ats.py",
