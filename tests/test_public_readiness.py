@@ -1,6 +1,5 @@
 """Regression tests for public CLI boundaries and approval invariants."""
 
-import copy
 import json
 import os
 import subprocess
@@ -264,6 +263,75 @@ class PublicReadinessTests(IsolatedHome):
         self.assertTrue(any("q2" in b for b in output["blockers"]))
         with self.assertRaises(ResuError):
             demo.create(str(destination))
+
+    def test_demo_reports_guided_steps_and_clean_refuses_foreign_directories(self):
+        destination = Path(self._tmp) / "guided-demo"
+        output = demo.create(str(destination))
+        self.assertTrue((destination / demo.DEMO_MARKER).is_file())
+        self.assertTrue(any("--skip" in step for step in output["steps"]))
+        self.assertTrue(any("package check" in step for step in output["steps"]))
+        self.assertTrue(all(output["data_dir"] in step for step in output["steps"][2:]))
+        stranger = Path(self._tmp) / "not-a-demo"
+        stranger.mkdir()
+        (stranger / "keep.txt").write_text("keep", encoding="utf-8")
+        with self.assertRaises(ResuError):
+            demo.clean(str(stranger))
+        self.assertTrue((stranger / "keep.txt").exists())
+        result = demo.clean(str(destination))
+        self.assertEqual(result["removed"], str(destination))
+        self.assertFalse(destination.exists())
+
+    def test_demo_cli_clean_removes_only_a_marked_demo(self):
+        destination = Path(self._tmp) / "cli demo"
+        created = self.cli("demo", "--output", str(destination), "--json")
+        self.assertEqual(created.returncode, 0, created.stderr)
+        self.assertTrue((destination / demo.DEMO_MARKER).is_file())
+        removed = self.cli("demo", "--clean", str(destination), "--json")
+        self.assertEqual(removed.returncode, 0, removed.stderr)
+        self.assertEqual(json.loads(removed.stdout)["removed"], str(destination))
+        self.assertFalse(destination.exists())
+
+    def test_rechecking_an_approved_package_does_not_ask_for_approval_again(self):
+        self.prepare()
+        package.approve(self.job_id)
+        result = self.cli("package", "check", self.job_id)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("APPROVED", result.stdout)
+        self.assertNotIn("ready for the user to approve", result.stdout)
+
+    def test_demo_shell_commands_are_copyable_and_keep_the_original_home(self):
+        before = store.profile_path().read_bytes()
+        for shell in ("bash", "powershell"):
+            with self.subTest(shell=shell):
+                target = Path(self._tmp) / f"Alex's demo & test {shell}"
+                result = self.cli("demo", "--output", str(target), "--shell", shell, "--json")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                commands = data["commands"]
+                self.assertEqual(data["shell"], shell)
+                for name in ("answer", "skip", "check", "refresh", "approve", "export", "clean"):
+                    self.assertIn(commands[name], "\n".join(data["steps"]))
+                self.assertIn("--pdf", commands["export"])
+                if shell == "powershell":
+                    self.assertIn("Alex''s demo", commands["skip"])
+                    binary = shutil.which("pwsh") or shutil.which("powershell")
+                    if not binary:
+                        continue
+                    invocation = [binary, "-NoProfile", "-NonInteractive", "-Command"]
+                    script = "\n".join(["$before = $env:RESUSKILL_HOME", commands["skip"],
+                                        "if ($LASTEXITCODE -ne 0) { exit 2 }", commands["check"],
+                                        "if ($env:RESUSKILL_HOME -ne $before) { exit 3 }", "exit $LASTEXITCODE"])
+                else:
+                    if os.name == "nt" or not shutil.which("bash"):
+                        continue
+                    invocation = ["bash", "-ec"]
+                    script = "\n".join(['before="$RESUSKILL_HOME"', commands["skip"], commands["check"],
+                                        'test "$before" = "$RESUSKILL_HOME"'])
+                completed = subprocess.run([*invocation, script], capture_output=True, text=True,
+                                           encoding="utf-8", timeout=45)
+                self.assertEqual(completed.returncode, 0, completed.stderr)
+                self.assertIn("No blockers", completed.stdout)
+                self.assertEqual(store.profile_path().read_bytes(), before)
 
     def test_review_displays_accepted_and_replacement_answer_with_sources(self):
         qid = self.question()

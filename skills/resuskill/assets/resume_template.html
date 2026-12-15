@@ -11,14 +11,16 @@
   html { background: #f2f2f2; }
   body {
     margin: 0 auto; max-width: 210mm; min-height: 297mm; padding: 14mm 15mm;
-    background: #fff; color: var(--ink);
+    background: #fff; color: var(--ink); overflow-wrap: anywhere;
     font: 10.5pt/1.38 "Helvetica Neue", Arial, "Segoe UI", sans-serif;
   }
   header { text-align: center; margin-bottom: 8pt; }
   h1 { font-size: 19pt; margin: 0 0 3pt; letter-spacing: .3pt; color: var(--accent); }
-  .contact { color: var(--muted); font-size: 9.5pt; }
-  .contact span { white-space: nowrap; }
-  .contact span + span::before { content: "\00a0\00a0\2022\00a0\00a0"; color: var(--muted); }
+  .contact {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 2pt 12pt;
+    color: var(--muted); font-size: 9.5pt;
+  }
+  .contact span { max-width: 100%; }
   a { color: inherit; text-decoration: none; }
   section { margin-top: 9pt; }
   h2 {
@@ -26,7 +28,8 @@
     border-bottom: 1px solid var(--rule); padding-bottom: 2pt; margin: 0 0 5pt;
     break-after: avoid; page-break-after: avoid;
   }
-  .entry { margin-bottom: 6pt; break-inside: avoid; page-break-inside: avoid; }
+  .entry { margin-bottom: 6pt; }
+  .entry, .skills, li { break-inside: avoid; page-break-inside: avoid; }
   .row { display: flex; justify-content: space-between; gap: 12pt; align-items: baseline; }
   .row .what { font-weight: 600; }
   .row .when { color: var(--muted); white-space: nowrap; font-size: 9.5pt; }
@@ -41,6 +44,11 @@
     body { margin: 0; padding: 0; max-width: none; min-height: 0; }
   }
 $style
+  @media screen and (max-width: 520px) {
+    body { padding: 20px 16px; min-height: 0; }
+    .row { display: block; }
+    .row .when { display: block; white-space: normal; }
+  }
 </style>
 </head>
 <body>

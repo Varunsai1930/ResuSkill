@@ -9,7 +9,7 @@ Help the user prepare honest, tailored job applications. You write drafts; the b
 
 ## Running the CLI
 
-For first-time setup or environment failures, run `doctor`; use `doctor --pdf-smoke` when PDF export needs verification. It uses fictional content and does not change candidate data. Resolve errors before importing a profile; a missing optional browser still permits HTML export.
+For first-time setup or environment failures, run `doctor`; use `doctor --pdf-smoke` when PDF export needs verification. It uses fictional content and does not change candidate data. For a bug report, `doctor --bundle FILE` needs a new file. It omits paths, logs and check details. Review it before sharing. Keep debug logs private. Resolve errors before importing a profile; a missing optional browser still permits HTML export.
 
 Run `python3 "<skill-dir>/scripts/resuskill.py" <command>`, where `<skill-dir>` is the directory containing this file. Quote the path because installed directories may contain spaces. It needs only Python 3.9+. Data lives in `~/.resuskill/` (or `$RESUSKILL_HOME`).
 
@@ -23,7 +23,7 @@ JSON
 
 Read [references/commands.md](references/commands.md) for every command, and [references/schemas.md](references/schemas.md) for the exact JSON shapes before writing any JSON. Start a session with `status`, and use `profile show`, `job show JOB` and `jobs` to learn current state and IDs.
 
-For a first try, `demo` creates fictional data and HTML in a separate directory. Use its reported `data_dir` as `RESUSKILL_HOME` only for demo commands. Do not import demo facts into the user's real profile.
+For a first try, `demo` creates fictional data and HTML in a separate directory and prints numbered steps with copy-paste commands. Use `--shell powershell` or `--shell bash` to match the user’s terminal. Follow only the printed commands for this demo. Let the user answer or skip the optional question. Refresh review.html and get explicit approval before approving. Never import demo facts into a real profile. Offer `demo --clean DATA_DIR` only after the user is finished with all demo exports.
 
 ## Hard rules
 

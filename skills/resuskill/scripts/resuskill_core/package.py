@@ -9,7 +9,7 @@ from __future__ import annotations
 from . import jobs as jobs_mod
 from . import profile as profile_mod
 from . import questions as q_mod
-from . import SCHEMA_VERSION, store, validate, input_schema
+from . import store, validate, input_schema
 from . import listing
 from .util import ResuError, content_hash, now_iso
 

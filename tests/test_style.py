@@ -1,4 +1,3 @@
-import copy
 from pathlib import Path
 from unittest import mock
 
@@ -8,6 +7,24 @@ from resuskill_core.util import ResuError
 
 
 class StyleTests(IsolatedHome):
+    def test_wrapping_contact_header_and_private_review_stay_separate(self):
+        job = self.seed()
+        prof = profile.load()
+        url = "https://example.com/" + "portfolio" * 12
+        prof["contact"]["links"]["portfolio"] = url
+        profile.save(prof)
+        package.propose_resume(job, fixture("proposal_good.json"))
+        package.accept_resume(job)
+        output = render.render(job)
+        html = Path(output["resume"]).read_text(encoding="utf-8")
+        self.assertIn(f'href="{url}"', html)
+        self.assertIn("overflow-wrap: anywhere", html)
+        self.assertIn("flex-wrap: wrap", html)
+        self.assertNotIn(".contact span { white-space: nowrap", html)
+        self.assertNotIn("Private review", html)
+        self.assertIn("Private review", Path(output["review"]).read_text(encoding="utf-8"))
+        self.assertGreater(render.pdf_stamp(profile.load(), package.load(job)["resume"])["render_version"], 3)
+
     def test_other_category_keeps_explicit_and_uncategorized_skills(self):
         job = self.seed()
         prof = profile.load()

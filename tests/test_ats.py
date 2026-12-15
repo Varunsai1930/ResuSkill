@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from helpers import IsolatedHome, fixture
-from resuskill_core import ats, jobs, package, profile, render, store
+from resuskill_core import ats, jobs, package, profile, render
 from resuskill_core.cli import main
 from resuskill_core.util import ResuError
 
@@ -156,6 +156,15 @@ class AtsTests(IsolatedHome):
         self.assertEqual(result['pdf']['missing_skills'], [])
         self.assertTrue(any(b['item'] == 'exp-1.bullet.2' for b in result['pdf']['missing_blocks']))
         self.assertIn('pdf_content_mismatch', [i['code'] for i in result['issues']])
+
+    def test_unreadable_characters_require_a_second_extraction_check(self):
+        job = self.ready()
+        for character in ("\x00", "\ufffd"):
+            with self.subTest(character=character), \
+                    patch.object(ats, "extract_pdf", return_value=(self.extracted(job) + character, "pypdf")):
+                result = ats.check(job, True, "sample.pdf")
+                self.assertEqual(result["pdf"]["status"], "review_needed")
+                self.assertIn("pdf_unreadable_characters", [i["code"] for i in result["issues"]])
 
     def test_pdf_comparison_preserves_numbers_signs_and_email_separators(self):
         job = self.ready()

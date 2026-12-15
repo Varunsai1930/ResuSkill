@@ -6,12 +6,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import __version__, profile, render
+from . import __version__, profile, render, store
 from .util import ResuError
 
 
 def check(pdf_smoke: bool = False) -> dict:
-    root = Path(os.environ.get("RESUSKILL_HOME") or Path.home() / ".resuskill").expanduser()
+    root = store.data_root()
     checks = []
 
     def add(name, status, detail):
@@ -27,6 +27,12 @@ def check(pdf_smoke: bool = False) -> dict:
     add("storage", "ok" if writable else "error",
         f"{root} (permission estimate; actual writes may be restricted)" if writable else
         f"Cannot use {root}; choose a writable directory with RESUSKILL_HOME.")
+    try:
+        version = store.data_version()
+    except ResuError:
+        add("format", "error", "Unreadable or unsupported data format. Check RESUSKILL_HOME or restore a compatible backup.")
+    else:
+        add("format", "ok", f"Supported data format v{version}.")
     if (root / "profile.json").exists():
         try:
             current = profile.load()

@@ -52,12 +52,16 @@ class ChecklistMatchingTests(unittest.TestCase):
 
 
     def test_partial_dates_are_unknown_when_ambiguous(self):
-        grad = lambda end, **crit: checklist._graduation(crit, {"education": [{"end": end}]})[0]
+        def grad(end, **crit):
+            return checklist._graduation(crit, {"education": [{"end": end}]})[0]
+
         self.assertEqual(grad("2026", **{"from": "2026-03"}), checklist.UNKNOWN)
         self.assertEqual(grad("2026", **{"to": "2026-06"}), checklist.UNKNOWN)
         self.assertEqual(grad("2025", **{"from": "2026-03"}), checklist.UNMET)
         self.assertEqual(grad("2026-05", **{"from": "2026-03", "to": "2026-06"}), checklist.MET)
-        avail = lambda start: checklist._availability({"start_by": "2026-03"}, {"availability": {"start_date": start}})[0]
+        def avail(start):
+            return checklist._availability({"start_by": "2026-03"}, {"availability": {"start_date": start}})[0]
+
         self.assertEqual(avail("2026"), checklist.UNKNOWN)
         self.assertEqual(avail("2026-02"), checklist.MET)
         self.assertEqual(avail("2027"), checklist.UNMET)
@@ -224,7 +228,9 @@ class AuthorizationQuestionTests(unittest.TestCase):
     def test_pronoun_us_is_not_the_united_states(self):
         prof = {"authorization": [{"country": "US", "authorized": True, "requires_sponsorship": False},
                                   {"country": "IN", "authorized": False, "requires_sponsorship": True}]}
-        sponsorship = lambda text: questions.factual_value("sponsorship", text, prof)
+        def sponsorship(text):
+            return questions.factual_value("sponsorship", text, prof)
+
         self.assertEqual(sponsorship("Will you require us to sponsor a visa to work in India?"), "Yes")
         self.assertEqual(sponsorship("Will you require sponsorship to work in the US?"), "No")
         self.assertIsNone(sponsorship("Will you require us to sponsor you?"))  # two records, no country named

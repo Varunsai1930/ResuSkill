@@ -194,7 +194,7 @@ _REVIEW_CSS = """
 * { box-sizing:border-box; }
 body { margin:0; padding:24px 16px; background:var(--bg); color:var(--ink);
   font:14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
-main { max-width:980px; margin:0 auto; }
+main { max-width:980px; margin:0 auto; overflow-wrap:anywhere; }
 h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 10px; }
 .meta { color:var(--muted); }
 .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:8px 0; }
@@ -328,6 +328,8 @@ def review_html(job: dict, prof: dict, pkg: dict, proposal: dict | None) -> str:
     listing_notes = ''.join(f'<li>{_e(w)}</li>' for w in observation['warnings'])
     body = f"""
 <main>
+<p class="meta"><b>Private review</b> · This page contains sources and answers. Share only the reviewed resume.
+Approval records your decision and never submits an application.</p>
 <h1>{_e(job['title'])} — {_e(job['company'])}</h1>
 <p class="meta">Job {_e(job['id'])} · review state <b>{_e(state.upper())}</b> · tracking <b>{_e(job['tracking']['status'])}</b> ·
 profile r{prof['_meta']['revision']} · job r{job['revision']}</p>
@@ -366,8 +368,8 @@ def pdf_name(prof: dict) -> str:
 
 def pdf_stamp(prof: dict, resume: dict, style: dict | None = None, pdf: Path | None = None) -> dict:
     """What a resume PDF was printed from, so a snapshot can tell a current PDF from a stale one."""
-    # Older renderers could omit selected skills; their PDFs require a new export.
-    result = {"resume_hash": content_hash(resume), "profile_revision": prof["_meta"]["revision"], "render_version": 3}
+    # Older renderers could clip the contact row. Require a new export for snapshots.
+    result = {"resume_hash": content_hash(resume), "profile_revision": prof["_meta"]["revision"], "render_version": 4}
     settings = style_mod.normalize(style)
     if settings != style_mod.DEFAULT:
         result['style_hash'] = content_hash(settings)
@@ -432,7 +434,7 @@ def print_pdf(html_path: Path, pdf_path: Path) -> Path:
     browser = find_browser()
     if not browser:
         raise ResuError(
-            "No Chrome, Chromium or Edge found for PDF output. Open the HTML file in a browser and use "
+            f"No Chrome, Chromium or Edge found for PDF output. HTML is available at {html_path}. Open it and use "
             "Print → Save as PDF, or set RESUSKILL_BROWSER to a Chromium-based browser."
         )
     # Print beside the destination and replace it only after successful output.

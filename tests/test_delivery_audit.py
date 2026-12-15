@@ -50,6 +50,30 @@ class DeliveryTests(IsolatedHome):
             self.assertEqual(cli.main(["status"]), 130)
         self.assertEqual(errors.getvalue(), "error: interrupted\n")
 
+    def test_structured_error_log_is_opt_in_and_contains_no_traceback(self):
+        log = Path(self._tmp) / "errors.jsonl"
+        errors = io.StringIO()
+        with mock.patch.dict(os.environ, {"RESUSKILL_ERROR_LOG": str(log)}), \
+                mock.patch.object(cli, "cmd_status", side_effect=ResuError("boom")), \
+                contextlib.redirect_stderr(errors):
+            self.assertEqual(cli.main(["status"]), 1)
+        entry = json.loads(log.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(entry["command"], "status")
+        self.assertEqual(entry["error"], {"type": "ResuError", "message": "boom"})
+        self.assertNotIn("traceback", entry)
+        self.assertEqual(errors.getvalue(), "error: boom\n")
+
+    def test_unexpected_errors_are_concise_and_point_to_the_debug_bundle(self):
+        errors = io.StringIO()
+        with mock.patch.object(cli, "cmd_status", side_effect=RuntimeError("internal detail")), \
+                contextlib.redirect_stderr(errors):
+            self.assertEqual(cli.main(["status"]), 1)
+        output = errors.getvalue()
+        self.assertIn("unexpected RuntimeError: internal detail", output)
+        self.assertIn("RESUSKILL_DEBUG=1", output)
+        self.assertIn("doctor --bundle", output)
+        self.assertNotIn("Traceback", output)
+
     def test_codex_installer_uses_current_directory_and_explicit_override(self):
         if os.name == "nt" or not shutil.which("bash"):
             self.skipTest("The Bash installer runs on Unix; Windows uses manual copy")
@@ -132,6 +156,14 @@ class PdfDeliveryTests(IsolatedHome):
             self.assertEqual(render.print_pdf(self.html, self.pdf), self.pdf)
         self.assertEqual(self.pdf.read_bytes(), self.COMPLETE)
         self.assertFalse(self.output.parent.exists())
+
+    def test_no_browser_points_to_retained_html_for_manual_printing(self):
+        with mock.patch.object(render, "find_browser", return_value=None), self.assertRaises(ResuError) as error:
+            render.print_pdf(self.html, self.pdf)
+        self.assertIn(str(self.html), str(error.exception))
+        self.assertIn("Save as PDF", str(error.exception))
+        self.assertTrue(self.html.is_file())
+        self.assertEqual(self.pdf.read_bytes(), b"previous PDF")
 
     def test_browser_launch_failure_preserves_existing_pdf(self):
         with mock.patch.object(render, "find_browser", return_value="browser"), \

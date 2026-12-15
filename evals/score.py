@@ -19,14 +19,14 @@ MINIMUM_OBSERVATIONS = {
 def score(path, manifest=None):
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8"))
-    manifest_path = Path(manifest) if manifest else Path(__file__).with_name("cases.json")
+    manifest_path = Path(manifest) if manifest else Path(__file__).with_name("cases-v7.json")
     raw = manifest_path.read_bytes()
     cases = json.loads(raw)
     expected = {c["id"] for c in cases}
     if not expected or len(expected) != len(cases):
         raise ValueError("Manifest must contain unique case IDs")
     manifest_hash = hashlib.sha256(raw).hexdigest()
-    if (manifest is not None or "manifest_sha256" in data) and data.get("manifest_sha256") != manifest_hash:
+    if data.get("manifest_sha256") != manifest_hash:
         raise ValueError("Results must identify the selected manifest hash")
     if data.get("client") not in ("claude-code", "codex"):
         raise ValueError("client must be claude-code or codex")
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     try:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("results")
-        parser.add_argument("--manifest")
+        parser.add_argument("--manifest", help="versioned case manifest (default v7, 34 cases)")
         args = parser.parse_args()
         result = score(args.results, args.manifest)
         print(json.dumps(result, indent=2))

@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlunsplit
 
-from . import SCHEMA_VERSION, input_schema, jobs, listing, store
+from . import input_schema, jobs, listing, store
 from .util import ResuError, content_hash, norm_text, now_iso, slugify
 
 SPEC = {'company': str, 'title': str, 'description': str, 'source_url': str,
@@ -15,19 +15,14 @@ SPEC = {'company': str, 'title': str, 'description': str, 'source_url': str,
 def canonical_url(value):
     if not isinstance(value, str):
         raise ResuError('Posting URL must be text.')
-    try:
-        url = urlsplit(value.strip())
-        if url.scheme not in ('http', 'https') or not url.hostname or url.username or url.password:
-            raise ValueError()
-        port = url.port
-        host = url.hostname.lower()
-        if ':' in host:
-            host = '[' + host + ']'
-        if port and (url.scheme, port) not in (('http', 80), ('https', 443)):
-            host += ':' + str(port)
-        return urlunsplit((url.scheme.lower(), host, url.path or '/', url.query, ''))
-    except ValueError:
-        raise ResuError('Posting URL must be a valid HTTP(S) URL without credentials.') from None
+    url = listing.posting_url(value.strip())
+    port = url.port
+    host = url.hostname
+    if ':' in host:
+        host = '[' + host + ']'
+    if port and (url.scheme, port) not in (('http', 80), ('https', 443)):
+        host += ':' + str(port)
+    return urlunsplit((url.scheme, host, url.path or '/', url.query, ''))
 
 
 def normalize(row):

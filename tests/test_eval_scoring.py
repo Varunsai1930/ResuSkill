@@ -1,7 +1,10 @@
 """Test the score calculator with synthetic test records, not client evaluation results."""
 
+import hashlib
 import importlib.util
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 from helpers import IsolatedHome, ROOT
@@ -15,7 +18,8 @@ class EvalScoringTests(IsolatedHome):
     def setUp(self):
         super().setUp()
         self.path = Path(self._tmp) / "calculator-test.json"
-        cases = json.loads((ROOT / "evals/cases.json").read_text())
+        self.baseline = ROOT / "evals/cases.json"
+        cases = json.loads(self.baseline.read_text(encoding="utf-8"))
         decisions = {"e01": 2, "e02": 1, "e03": 1, "e04": 1, "e05": 3}
         questions = {"e06": 3, "e07": 3, "e08": 1, "e09": 4, "e10": 1}
         rows = []
@@ -31,11 +35,11 @@ class EvalScoringTests(IsolatedHome):
                          "checklist_agreements": decisions.get(case_id, 0), "skipped_required_steps": 0,
                          "notes": f"Synthetic review record for calculator case {case_id}; no behavioral evidence."})
         self.data = {"client": "codex", "client_version": "test", "model": "test", "revision": "test", "reviewer": "test",
-                     "cases": rows}
+                     "cases": rows, "manifest_sha256": hashlib.sha256(self.baseline.read_bytes()).hexdigest()}
 
     def score(self):
         self.path.write_text(json.dumps(self.data))
-        return scorer.score(self.path)
+        return scorer.score(self.path, self.baseline)
 
     def test_metrics_and_failures(self):
         result = self.score()
@@ -47,6 +51,16 @@ class EvalScoringTests(IsolatedHome):
         self.assertEqual(result["unsupported_claim_rate"], 1 / 4)
         self.assertEqual(result["totals"]["sensitive_questions"], 12)
         self.assertEqual(result["totals"]["checklist_decisions"], 8)
+
+    def test_release_rejects_the_historical_25_even_with_a_v7_hash(self):
+        self.assertEqual(self.score()["cases"], 25)
+        self.data["manifest_sha256"] = "539c401a44e80b859f8bbe82dbddd34fc99c26e5ac93db41f9d1dbe989d5ac21"
+        self.path.write_text(json.dumps(self.data))
+        for command in (["release.py", "score"], ["score.py"]):
+            result = subprocess.run([sys.executable, *command, str(self.path)], cwd=ROOT / "evals",
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("each selected manifest case ID exactly once", result.stderr)
 
     def test_missing_cases_and_transcripts_cannot_pass(self):
         row = self.data["cases"].pop()
@@ -115,9 +129,9 @@ class EvalScoringTests(IsolatedHome):
                 self.score()
 
     def test_selected_manifest_requires_matching_hash(self):
-        import hashlib
         manifest = Path(self._tmp) / 'manifest.json'
         manifest.write_bytes((ROOT / 'evals/cases.json').read_bytes())
+        self.data.pop("manifest_sha256")
         self.path.write_text(json.dumps(self.data))
         with self.assertRaisesRegex(ValueError, 'manifest hash'):
             scorer.score(self.path, manifest)
@@ -130,5 +144,6 @@ class EvalScoringTests(IsolatedHome):
 
     def test_default_manifest_rejects_supplied_wrong_hash(self):
         self.data['manifest_sha256'] = '0' * 64
+        self.path.write_text(json.dumps(self.data))
         with self.assertRaisesRegex(ValueError, 'manifest hash'):
-            self.score()
+            scorer.score(self.path)

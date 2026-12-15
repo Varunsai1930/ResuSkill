@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from . import claims, input_schema, jobs, ledger, package, profile, render, store
+from . import claims, input_schema, jobs, ledger, package, profile, render
 from .util import ResuError, now_iso
 
 OPENINGS = {'application': 'Please consider my application for this role.', 'interest': 'I would welcome the opportunity to discuss this role.'}

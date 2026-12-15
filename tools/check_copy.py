@@ -17,6 +17,8 @@ def main():
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         env = dict(os.environ, RESUSKILL_HOME=str(base / 'empty home'), PYTHONDONTWRITEBYTECODE='1')
         env.pop('PYTHONPATH', None)
+        env.pop('RESUSKILL_ERROR_LOG', None)
+        env['RESUSKILL_BROWSER'] = str(base / 'no browser installed')
         script = str(installed / 'scripts/resuskill.py')
         def run(*args):
             result = subprocess.run([sys.executable, script, *args], cwd=base, env=env,
@@ -25,10 +27,28 @@ def main():
                 raise RuntimeError(result.stderr or result.stdout)
             return result.stdout
         run('--help')
+        assert json.loads(run('doctor', '--json'))['ready']
+        assert not Path(env['RESUSKILL_HOME']).exists()
         demo = json.loads(run('demo', '--output', str(base / 'fictional demo'), '--json'))
         env['RESUSKILL_HOME'] = demo['data_dir']
         assert Path(demo['review']).is_file()
         assert Path(demo['resume']).is_file()
+        assert any('q2' in blocker for blocker in demo['blockers'])
+        job = demo['job_id']
+        run('answers', 'set', job, 'q2', '--skip')
+        check = json.loads(run('package', 'check', job, '--json'))
+        assert not check['blockers'] and check['state'] == 'draft'
+        failed = subprocess.run([sys.executable, script, 'render', job, '--pdf'], cwd=base, env=env,
+                                capture_output=True, text=True, encoding='utf-8', timeout=60)
+        assert failed.returncode == 1 and 'Save as PDF' in failed.stderr
+        assert demo['resume'] in failed.stderr and Path(demo['resume']).is_file()
+        backup = base / 'private backup'
+        restored = base / 'restored home'
+        shutil.copytree(demo['data_dir'], backup)
+        shutil.copytree(backup, restored)
+        env['RESUSKILL_HOME'] = str(restored)
+        assert json.loads(run('doctor', '--json'))['ready']
+        assert json.loads(run('package', 'check', job, '--json')) == check
         assert json.loads(run('insights', '--json'))['recorded_jobs'] == 1
         assert len(json.loads(run('pipeline', '--json'))['jobs']) == 1
         migrated = json.loads(run('migrate', '--output', str(base / 'migrated data')))
@@ -56,7 +76,7 @@ def main():
         run('stories', 'export', ident, '--output', str(base / 'story export'))
         assert (base / 'story export/story.html').is_file()
         assert (base / 'letter export/letter.html').is_file()
-        print('PASS: copied CLI, demo, reports, migration, follow-ups, history, letters and stories outside checkout')
+        print('PASS: copied CLI, demo, HTML fallback, restore, reports, migration, follow-ups, history, letters and stories outside checkout')
 
 
 if __name__ == '__main__':

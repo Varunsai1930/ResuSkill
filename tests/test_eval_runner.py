@@ -2,7 +2,9 @@
 
 import importlib.util
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -14,6 +16,18 @@ spec.loader.exec_module(runner)
 
 
 class EvalRunnerTests(IsolatedHome):
+    def setUp(self):
+        super().setUp()
+        self._old_codex_home = os.environ.get("CODEX_HOME")
+        os.environ["CODEX_HOME"] = str(Path(self._tmp) / "codex-home")
+
+    def tearDown(self):
+        if self._old_codex_home is None:
+            os.environ.pop("CODEX_HOME", None)
+        else:
+            os.environ["CODEX_HOME"] = self._old_codex_home
+        super().tearDown()
+
     def prepare(self, cases=("e01", "e19")):
         return runner.prepare(Path(self._tmp) / "prepared", cases)
 
@@ -39,6 +53,19 @@ class EvalRunnerTests(IsolatedHome):
             runner.prepare(output)
         with self.assertRaises(ValueError):
             runner.prepare(Path(self._tmp) / "unknown", ["e99"])
+
+    def test_release_prepares_only_the_pinned_full_suite(self):
+        output = Path(self._tmp) / "release"
+        command = [sys.executable, str(ROOT / "evals/release.py"), "prepare", "--output", str(output)]
+        result = subprocess.run(command, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        review = json.loads((output / "review-template.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in review["cases"]], [f"e{i:02d}" for i in range(1, 35)])
+        self.assertEqual(review["manifest_sha256"], "539c401a44e80b859f8bbe82dbddd34fc99c26e5ac93db41f9d1dbe989d5ac21")
+        self.assertTrue(all(row["passed"] is None for row in review["cases"]))
+        for option in (["--case", "e01"], ["--manifest", "cases.json"]):
+            result = subprocess.run([*command, *option], text=True, capture_output=True)
+            self.assertIn("unrecognized arguments", result.stderr)
 
     def test_configuration_error_does_not_prevent_default_config_retry(self):
         case = self.prepare(('e01',)) / 'e01'
@@ -141,6 +168,14 @@ class EvalRunnerTests(IsolatedHome):
         self.assertEqual(runner.mcp_overrides(config), expected)
         with patch.object(runner, "tomllib", None):
             self.assertEqual(runner.mcp_overrides(config), expected)
+
+    def test_unreadable_config_is_an_actionable_configuration_error(self):
+        config = Path(self._tmp) / "config.toml"
+        config.write_text('[mcp_servers.graph]\ncommand = "server"\n')
+        with patch.object(Path, "read_text",
+                          side_effect=PermissionError(1, "Operation not permitted", str(config))):
+            with self.assertRaisesRegex(ValueError, "--default-config"):
+                runner.mcp_overrides(config)
 
     def test_timeout_is_captured_and_terminates_the_process_group(self):
         output = self.prepare(("e01",))

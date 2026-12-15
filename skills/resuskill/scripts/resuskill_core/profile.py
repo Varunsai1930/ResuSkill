@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import re
 
-from . import SCHEMA_VERSION, store, input_schema
+from . import store, input_schema
 from .skills import canon
 from .util import ResuError, date_span, is_valid_date, norm_text, now_iso, today_key
 

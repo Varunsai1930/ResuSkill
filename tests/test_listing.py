@@ -58,6 +58,34 @@ class ListingTests(IsolatedHome):
         self.assertEqual(package.review_state(result, package.load(job), profile.load()), 'stale')
         self.assertEqual(result, jobs.observe(job, self.observation()))
 
+    def test_bad_source_url_cannot_replace_a_saved_observation(self):
+        job = self.seed()
+        jobs.observe(job, self.observation())
+        path = store.job_dir(job) / "job.json"
+        before = path.read_bytes()
+        for address in ("jobs.example:bogus", "jobs.example:65536", "jobs.example:0", "jobs.example:",
+                        "jo bs.example", "jo\tbs.example", "jobs.example/a b", "jobs..example",
+                        "jobs.example\\other", "-bad.example", "bad-.example", "@jobs.example",
+                        "999.999.999.999", "[::1]extra", "bad_name.example"):
+            with self.subTest(address=address), self.assertRaises(ResuError):
+                jobs.observe(job, self.observation(source_url=f"https://{address}/jobs/1"))
+            self.assertEqual(path.read_bytes(), before)
+        for address in ("jobs.example:8443", "jobs.example:443", "bücher.example", "[2001:db8::1]:8080"):
+            url = f"https://{address}/a%20b?role=Engineer"
+            self.assertEqual(jobs.observe(job, self.observation(source_url=url))["listing"]["source_url"], url)
+
+    def test_old_broken_link_can_be_corrected_without_losing_the_job(self):
+        job = self.seed()
+        saved = jobs.load(job)
+        saved["listing"] = self.observation(source_url="https://jobs.example:bad/job")
+        jobs.save(saved)
+        info = listing.assess(jobs.load(job), now=self.NOW)
+        self.assertEqual(info["state"], "unverified")
+        self.assertFalse(info["source_url"])
+        self.assertIn("job observe", " ".join(info["warnings"]))
+        corrected = jobs.observe(job, self.observation())
+        self.assertEqual(listing.assess(corrected, now=self.NOW)["state"], "observed_open")
+
     def test_conditional_intake_and_escaping_are_visible_in_review(self):
         job = self.seed()
         jobs.observe(job, self.observation(eligibility='conditional', eligibility_note='Relocation required <script>',

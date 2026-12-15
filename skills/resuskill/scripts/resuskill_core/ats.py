@@ -206,9 +206,14 @@ def check(job_id, use_proposal=False, pdf=None):
             missing = [{'item': key, 'text': value} for key, value in expected if not _retained(value, flattened)]
             pdf_terms = find_terms(text, extra)
             missing_skills = sorted(find_terms(', '.join(resume['skills']), extra) - pdf_terms)
-            pdf_result = {'status': 'review_needed' if missing or missing_skills or not flattened else 'text_checks_passed',
+            unreadable = '\x00' in text or '\ufffd' in text
+            pdf_result = {'status': 'review_needed' if missing or missing_skills or not flattened or unreadable else 'text_checks_passed',
                           'parser': parser, 'checked_blocks': len(expected), 'missing_blocks': missing,
                           'missing_skills': [display(t) for t in missing_skills]}
+            if unreadable:
+                issue('pdf_unreadable_characters', 'The parser returned unreadable characters. Inspect the PDF and '
+                      'copy the affected text in another reader. For complex scripts, compare another parser such as '
+                      'Poppler pdftotext before sharing.', 'error')
             if not flattened:
                 issue('pdf_no_text', 'No readable text was extracted. Export a text PDF, rather than an image-only resume.', 'error')
             elif missing or missing_skills:

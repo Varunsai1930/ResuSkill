@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from .util import ResuError
@@ -14,8 +15,9 @@ _UNSET = object()
 
 
 def data_version() -> int:
-    marker = read_json(home() / 'format.json')
-    if marker is None:
+    path = data_root() / 'format.json'
+    marker = read_json(path, _UNSET)
+    if marker is _UNSET and not path.is_symlink():
         return 1
     if not isinstance(marker, dict) or type(marker.get('version')) is not int or marker['version'] != 2:
         raise ResuError('Unsupported data-directory format; restore a compatible backup.')
@@ -45,9 +47,14 @@ def _invalid_constant(value):
     raise ResuError(f"Invalid JSON number {value}; use a finite number or null")
 
 
-def home() -> Path:
+def data_root() -> Path:
+    """Resolve storage without creating anything, including for doctor."""
     root = os.environ.get("RESUSKILL_HOME")
-    path = Path(root).expanduser() if root else Path.home() / ".resuskill"
+    return Path(root).expanduser() if root else Path.home() / ".resuskill"
+
+
+def home() -> Path:
+    path = data_root()
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -82,17 +89,15 @@ def bank_path() -> Path:
 
 
 def read_json(path: Path, default=None):
-    if not path.exists():
-        return default
     try:
         with path.open(encoding="utf-8") as fh:
             return json.load(fh, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
     except FileNotFoundError:
         return default
-    except json.JSONDecodeError as exc:
-        raise ResuError(f"Stored file is not valid JSON: {path} ({exc})") from exc
     except (OSError, UnicodeDecodeError) as exc:
         raise ResuError(f"Stored file cannot be read: {path} ({exc})") from exc
+    except (ValueError, RecursionError) as exc:
+        raise ResuError(f"Stored file is not valid JSON: {path} ({exc})") from exc
 
 
 def write_json(path: Path, data) -> None:
@@ -149,9 +154,6 @@ def load_text(path_arg: str) -> str:
         raise ResuError(f"Input file cannot be read: {path_arg} ({exc})") from exc
 
 
-from contextlib import contextmanager
-
-
 @contextmanager
 def command_lock():
     """Serialize CLI data operations; unexplained locks are never reclaimed."""
@@ -162,6 +164,7 @@ def command_lock():
         raise ResuError('Another ResuSkill command holds the data lock. If a process crashed, verify it has stopped before manually removing .command-lock. Nothing was changed.') from None
     try:
         (lock / 'owner.txt').write_text(f'pid={os.getpid()}\n', encoding='utf-8')
+        data_version()
         yield
     finally:
         (lock / 'owner.txt').unlink(missing_ok=True)

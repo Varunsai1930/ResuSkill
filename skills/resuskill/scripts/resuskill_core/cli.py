@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import traceback
 
 from . import __version__
 from . import checklist as checklist_mod
+from . import diagnostics
 from . import jobs as jobs_mod
 from . import package as package_mod
 from . import profile as profile_mod
@@ -349,7 +352,12 @@ def cmd_package(args) -> None:
         job = jobs_mod.load(args.job)
         state = package_mod.review_state(job, package_mod.load(args.job), profile_mod.load())
         text = f"Review state: {state.upper()}\n"
-        text += f"Blockers:\n{bullets(blockers)}\n" if blockers else "No blockers: ready for the user to approve.\n"
+        if blockers:
+            text += f"Blockers:\n{bullets(blockers)}\n"
+        elif state == package_mod.APPROVED:
+            text += "No blockers. This version is approved. Submission is a separate step.\n"
+        else:
+            text += "No blockers: ready for the user to approve.\n"
         text += f"Warnings:\n{bullets(warnings)}" if warnings else ""
         out({"state": state, "blockers": blockers, "warnings": warnings}, args.json, text.rstrip())
         return 1 if blockers else 0
@@ -389,10 +397,27 @@ def cmd_status(args) -> None:
 
 
 def cmd_demo(args) -> None:
-    from .demo import create
+    from .demo import clean, create
 
-    result = create(args.output)
-    out(result, args.json, "\n".join(f"{k}: {v}" for k, v in result.items()))
+    if args.clean:
+        result = clean(args.clean)
+        out(result, args.json, f"Removed demo directory: {result['removed']}")
+        return
+    result = create(args.output, shell=args.shell)
+    if args.json:
+        out(result, True)
+    else:
+        lines = [f"Fictional draft created in {result['data_dir']}",
+                 f"Job: {result['job_id']}",
+                 "", f"Next steps ({result['shell']}, isolated demo data)"]
+        lines.extend(f"\n  {number}. {step}" for number, step in enumerate(result["steps"], 1))
+        if result["blockers"]:
+            lines.append("\nBlockers (expected for the fictional draft):")
+            lines.extend(f"  - {blocker}" for blocker in result["blockers"])
+        if result["warnings"]:
+            lines.append("\nWarnings:")
+            lines.extend(f"  - {warning}" for warning in result["warnings"])
+        out(result, False, "\n".join(lines))
 
 
 # ---------------------------------------------------------------- parser
@@ -400,6 +425,12 @@ def cmd_demo(args) -> None:
 def cmd_doctor(args) -> int:
     from .doctor import check
 
+    if args.bundle:
+        result = diagnostics.bundle(args.bundle, args.pdf_smoke)
+        destination = result.pop("bundle")
+        summary = "Ready" if result["ready"] else "Setup errors found. Run doctor without --bundle for details"
+        out(result, args.json, f"{summary}. Wrote redacted diagnostics bundle: {destination}")
+        return 0 if result["ready"] else 1
     result = check(args.pdf_smoke)
     out(result, args.json, "\n".join(f"{c['status'].upper()}: {c['name']}: {c['detail']}" for c in result["checks"]))
     return 0 if result["ready"] else 1
@@ -416,10 +447,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("doctor", parents=[common], help="check local setup without changing candidate data")
     p.add_argument("--pdf-smoke", action="store_true", help="also launch the local browser with fictional content")
+    p.add_argument("--bundle", metavar="FILE",
+                   help="write a redacted report to a new file (same exit status as doctor)")
     p.set_defaults(func=cmd_doctor)
 
-    p = sub.add_parser("demo", parents=[common], help="create a fictional draft in a separate directory")
-    p.add_argument("--output", help="new directory (defaults to a fresh temporary directory)")
+    p = sub.add_parser("demo", parents=[common], help="create or clean a fictional draft in a separate directory")
+    p.add_argument("--shell", choices=("bash", "powershell"),
+                   help="shell for follow-up commands (Windows defaults to PowerShell, others to Bash)")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--output", help="new directory (defaults to a fresh temporary directory)")
+    group.add_argument("--clean", metavar="DATA_DIR", help="delete a demo data directory created by this command")
     p.set_defaults(func=cmd_demo)
 
     p = sub.add_parser("profile", help="canonical candidate profile")
@@ -804,6 +841,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if not hasattr(args, "json"):
         args.json = False
+    command = " ".join(part for part in (getattr(args, "command", None), getattr(args, "action", None)) if part) or None
     try:
         from contextlib import nullcontext
         isolated = args.command in ('demo', 'doctor') or (args.command == 'profile' and args.action == 'template')
@@ -813,11 +851,22 @@ def main(argv=None) -> int:
         print("error: interrupted", file=sys.stderr)
         return 130
     except ResuError as exc:
+        diagnostics.record(command, exc)
         print(f"error: {exc}", file=sys.stderr)
         for detail in exc.details:
             print(f"  - {detail}", file=sys.stderr)
         return 1
     except (OSError, UnicodeError) as exc:
+        diagnostics.record(command, exc)
         print(f"error: could not read or write the requested file: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        diagnostics.record(command, exc)
+        if os.environ.get(diagnostics.DEBUG_ENV):
+            traceback.print_exc()
+        else:
+            print(f"error: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
+            print("Re-run with RESUSKILL_DEBUG=1 for a traceback, then "
+                  "`doctor --bundle FILE` for a redacted diagnostics file.", file=sys.stderr)
         return 1
     return result if isinstance(result, int) else 0

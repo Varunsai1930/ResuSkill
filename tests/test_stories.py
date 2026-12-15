@@ -6,7 +6,7 @@ import tempfile
 from unittest.mock import patch
 
 from helpers import IsolatedHome, fixture
-from resuskill_core import cli, jobs, ledger, migration, package, profile, store, stories
+from resuskill_core import jobs, ledger, migration, package, profile, store, stories
 from resuskill_core.util import ResuError
 
 

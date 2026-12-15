@@ -1,0 +1,47 @@
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.coverage.run]
+branch = true
+source = ["skills/resuskill/scripts/resuskill_core"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80
+exclude_lines = [
+    "if __name__ == .__main__.:",
+]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+follow_imports = "silent"
+files = [
+    "evals/release.py",
+    "evals/run.py",
+    "evals/score.py",
+    "tools/check_copy.py",
+    "tools/check_exports.py",
+    "skills/resuskill/scripts/resuskill_core/ats.py",
+    "skills/resuskill/scripts/resuskill_core/batch.py",
+    "skills/resuskill/scripts/resuskill_core/claims.py",
+    "skills/resuskill/scripts/resuskill_core/demo.py",
+    "skills/resuskill/scripts/resuskill_core/diagnostics.py",
+    "skills/resuskill/scripts/resuskill_core/followups.py",
+    "skills/resuskill/scripts/resuskill_core/history.py",
+    "skills/resuskill/scripts/resuskill_core/imports.py",
+    "skills/resuskill/scripts/resuskill_core/input_schema.py",
+    "skills/resuskill/scripts/resuskill_core/letters.py",
+    "skills/resuskill/scripts/resuskill_core/listing.py",
+    "skills/resuskill/scripts/resuskill_core/migration.py",
+    "skills/resuskill/scripts/resuskill_core/questions.py",
+    "skills/resuskill/scripts/resuskill_core/skills.py",
+    "skills/resuskill/scripts/resuskill_core/store.py",
+    "skills/resuskill/scripts/resuskill_core/stories.py",
+    "skills/resuskill/scripts/resuskill_core/util.py",
+]

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from helpers import IsolatedHome, fixture
-from resuskill_core import jobs, package, profile, render, store
+from resuskill_core import jobs, package, profile, render
 
 
 class ClaimReviewTests(IsolatedHome):

@@ -2,7 +2,21 @@
 
 Status: **NOT QUALIFIED — do not publish a beta tag yet.**
 
-Baseline implementation: 0e5c83c. Subsequent milestones require qualification on their own exact release revision.
+## 0.1.0 candidate · 15 December 2026
+
+The repository is public. The release remains a draft. Use the head SHA of the candidate pull request and its linked checks to identify the build. Keep the exact revision, skill tree, client versions, private artifacts and test logs together. A build is eligible for the next step only after all twelve matrix jobs and the quality job pass on its code.
+
+| Gate | Evidence or outstanding work |
+|---|---|
+| Reliability | Regression tests cover diagnostics collisions and privacy, storage format checks, failed writes, posting URLs, setup exit status, demo shell isolation and v7 scoring. See [candidate verification](../verification/17-release-candidate.md). |
+| Usability | The [pilot kit](pilot.md) is ready. Three independent first-time sessions are pending. No human pilot is counted. |
+| Exports | The development check covered short, long and multilingual HTML and PDF. A secondary reader confirmed the Hindi text that pypdf flagged. Keep the parser warning visible and inspect each final document. |
+| Agent behavior | [v7](../../evals/README.md) requires 34 cases per client. Recorded human-reviewed passes on this candidate are **0/34 Codex and 0/34 Claude Code**. This is missing evidence. Prior captures belong to different revisions. |
+| Publication | Hold until the final build, user-controlled approvals and graded evidence have been reviewed. No release or tag is authorized by passing CI. |
+
+## Historical record
+
+The initial baseline was 0e5c83c. The following checkpoints describe earlier builds. Their test counts and client availability do not describe this candidate.
 
 ## Initial milestone A checkpoint (historical)
 

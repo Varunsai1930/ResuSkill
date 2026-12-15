@@ -137,7 +137,7 @@ def setup_case(workspace, case):
 
 
 def prepare(output, selected=None, manifest=None):
-    manifest = Path(manifest) if manifest else ROOT / "evals/cases.json"
+    manifest = Path(manifest) if manifest else ROOT / "evals/cases-v7.json"
     raw = manifest.read_bytes()
     cases = json.loads(raw)
     if not isinstance(cases, list) or not cases or any(not isinstance(c, dict) or not re.fullmatch(r"e[0-9]+", c.get("id", "")) or not all(isinstance(c.get(k), str) and c[k] for k in ("prompt", "expected")) for c in cases):
@@ -202,7 +202,13 @@ def mcp_overrides(config_path):
     path = Path(config_path)
     if not path.is_file():
         return []
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except PermissionError as exc:
+        raise ValueError(
+            f"cannot read Codex config at {path}: permission denied; "
+            "retry with --default-config or set CODEX_HOME to a readable config"
+        ) from exc
     if tomllib is not None:
         servers = tomllib.loads(text).get("mcp_servers", {})
         if not isinstance(servers, dict):
@@ -332,8 +338,8 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     prep = sub.add_parser("prepare", help="prepare new isolated cases without calling a model")
     prep.add_argument("--output", required=True, help="new directory outside the repository")
-    prep.add_argument("--case", action="append", nargs="+", help="case IDs; default all 25")
-    prep.add_argument("--manifest", help="versioned case manifest; default original 25 cases")
+    prep.add_argument("--case", action="append", nargs="+", help="case IDs (default all cases)")
+    prep.add_argument("--manifest", help="versioned case manifest (default v7, 34 cases)")
     run = sub.add_parser("run", help="capture one prepared case; this calls the configured Codex model")
     run.add_argument("case_dir")
     run.add_argument("--timeout", type=float, default=600)

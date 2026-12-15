@@ -2,8 +2,8 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from helpers import IsolatedHome, fixture
-from resuskill_core import imports, jobs, package, store
+from helpers import IsolatedHome
+from resuskill_core import imports, jobs, store
 from resuskill_core.util import ResuError
 
 
@@ -149,7 +149,8 @@ class ImportTests(IsolatedHome):
         data = self.records()
         data.append(deepcopy(data[0]))
         self.assertEqual(imports.preview(data)['rows'][1]['state'], 'rejected')
-        for url in ('javascript:alert(1)', 'https://user:secret@example.com', 'https://example.com:bad'):
+        for url in ('javascript:alert(1)', 'https://user:secret@example.com', 'https://example.com:bad',
+                    'https://example.com:65536', 'https://bad host.example', 'https://bad..example/job'):
             data = self.records()
             data[0]['source_url'] = url
             self.assertEqual(imports.preview(data)['rows'][0]['state'], 'rejected')

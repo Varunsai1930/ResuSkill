@@ -137,10 +137,10 @@ class StoredJsonTests(IsolatedHome):
     def test_malformed_tracking_history_keeps_healthy_jobs_visible_without_writes(self):
         healthy = jobs.add('Healthy', 'Engineer', 'Description')
         damaged = jobs.add('Damaged', 'Engineer', 'Description')
-        for history in (None, {}, 'bad', [None], [{}], [{'status': 'saved'}],
-                        [{'status': 'saved', 'at': []}], [{'status': [], 'at': '2026-01-01'}]):
-            with self.subTest(history=history):
-                damaged['tracking']['history'] = history
+        for tracking_history in (None, {}, 'bad', [None], [{}], [{'status': 'saved'}],
+                                 [{'status': 'saved', 'at': []}], [{'status': [], 'at': '2026-01-01'}]):
+            with self.subTest(history=tracking_history):
+                damaged['tracking']['history'] = tracking_history
                 jobs.save(damaged)
                 path = store.job_dir(damaged['id']) / 'job.json'
                 before = path.read_bytes()
@@ -157,11 +157,11 @@ class StoredJsonTests(IsolatedHome):
 
     def test_empty_or_legacy_missing_history_uses_creation_date(self):
         job = jobs.add('Legacy', 'Engineer', 'Description')
-        for history in ([], None):
-            if history is None:
+        for tracking_history in ([], None):
+            if tracking_history is None:
                 job['tracking'].pop('history', None)
             else:
-                job['tracking']['history'] = history
+                job['tracking']['history'] = tracking_history
             jobs.save(job)
             self.assertEqual(track.rows()[0]['updated'], job['created_at'][:10])
 

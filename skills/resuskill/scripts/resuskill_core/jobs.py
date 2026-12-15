@@ -6,8 +6,9 @@ The job description is untrusted data. It is stored and quoted, never executed o
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 
-from . import SCHEMA_VERSION, store, input_schema
+from . import store, input_schema
 from . import listing
 from .util import ResuError, date_key, is_valid_date, norm_text, now_iso, slugify
 
@@ -53,7 +54,7 @@ def _check_stored(job, folder: str) -> None:
     followups.validate(job["tracking"].get("followups", []))
     _check_auxiliary(job)
     if 'listing' in job:
-        listing.normalize(job['listing'])
+        listing.normalize(job['listing'], stored=True)
     try:
         input_schema.check(job["requirements"], input_schema.REQUIREMENTS, "stored requirements")
     except ResuError as exc:
@@ -140,12 +141,13 @@ def add(company: str, title: str, description: str, location: str = "", url: str
     missing = [n for n, v in (("company", company), ("title", title), ("description", description)) if not v]
     if missing:
         raise ResuError(f"Missing required job field(s): {', '.join(missing)}")
+    store.data_version()
+    parent = store.jobs_dir()
     base = f"{slugify(company, 24)}-{slugify(title, 32)}"
     job_id, n = base, 1
-    while (store.jobs_dir() / job_id).exists():
+    while (parent / job_id).exists():
         n += 1
         job_id = f"{base}-{n}"
-    (store.jobs_dir() / job_id).mkdir()
     created = now_iso()
     job = {
         "id": job_id,
@@ -162,7 +164,15 @@ def add(company: str, title: str, description: str, location: str = "", url: str
         "questions": [],
         "tracking": {"status": "saved", "history": [{"status": "saved", "at": created}], "notes": []},
     }
-    save(job)
+    folder = parent / job_id
+    folder.mkdir()
+    try:
+        save(job)
+    except BaseException:
+        # Only undo our empty directory. Never remove a saved record or other files.
+        with suppress(OSError):
+            folder.rmdir()
+        raise
     return job
 
 

@@ -1,0 +1,4 @@
+coverage==7.17.3
+mypy==2.4.1
+pytest==8.4.2
+ruff==0.16.5

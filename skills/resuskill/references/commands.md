@@ -6,8 +6,9 @@
 | Command | Purpose |
 |---|---|
 | `$RS status` | Data directory, profile revision, job count, PDF browser |
-| `$RS doctor [--pdf-smoke] [--json]` | Check setup without changing candidate data; optional browser smoke test uses temporary fictional content. Errors exit 1; missing optional browser/profile are warnings |
-| `$RS demo [--output NEW_DIR] [--json]` | Create a fictional draft and review HTML in an isolated new directory; never use the real profile |
+| `$RS doctor [--pdf-smoke] [--bundle FILE] [--json]` | Check setup without changing candidate data. Optional browser test uses fictional content. `--bundle` requires a new file and reports readiness, versions, status codes and storage counts. It omits paths, logs and raw details. Either mode exits 1 for errors. A missing optional browser or profile is a warning |
+| `$RS demo [--output NEW_DIR] [--shell bash\|powershell] [--json]` | Create a fictional draft and private review in a fresh folder. Steps include skip or answer, check, refresh, approve and export. Commands select the demo directory temporarily. Windows defaults to PowerShell, other platforms to Bash |
+| `$RS demo --clean DATA_DIR [--json]` | Remove a demo data directory carrying the ResuSkill demo marker; refuses other paths and symlinks |
 | `$RS jobs` | Tracker table: review state, status, checklist counts |
 
 ## Profile
@@ -74,6 +75,8 @@ Review state: **draft** (not approved), **approved**, **stale** (profile, job, e
 ## Environment
 - `RESUSKILL_HOME`: data directory (default `~/.resuskill`).
 - `RESUSKILL_BROWSER`: path to a Chromium-based browser for `--pdf`.
+- `RESUSKILL_ERROR_LOG`: optional private file for structured JSON Lines errors. Messages can contain paths, job IDs or input. Keep the file separate from application data and never post it publicly.
+- `RESUSKILL_DEBUG=1`: print the traceback for an unexpected error and include it in the opt-in error log. Does not bypass validation.
 
 PDF failures report launch errors, exit status or timeout and a bounded diagnosis without printing raw browser logs. Previous PDFs and provenance remain intact. The generated HTML is retained for manual Print → Save as PDF. If the host restricts browser launching, follow that host's permissions flow; do not disable browser sandbox protections.
 

@@ -1,0 +1,2 @@
+# Evaluation evidence pins the exact manifest bytes on every platform.
+evals/cases*.json text eol=lf
