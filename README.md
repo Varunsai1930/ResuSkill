@@ -145,7 +145,7 @@ Check the installed CLI with `python3 "<installed-skill>/scripts/resuskill.py" -
 
 Run `python3 skills/resuskill/scripts/resuskill.py doctor --pdf-smoke` to test printing with temporary fictional content. For multilingual resumes, copy names and project titles from the PDF into plain text. If a reader drops or changes characters, compare a second reader and inspect the original HTML before sharing.
 
-For a [bug report](https://github.com/Varunsai1930/ResuSkill/issues/new?template=bug_report.yml), use fictional input. Run `doctor --bundle resuskill-debug.json` with a **new filename**. Review the file first. It includes versions, OS, status codes and storage counts. It omits paths, raw diagnostics and log contents. The optional `RESUSKILL_ERROR_LOG` and `RESUSKILL_DEBUG=1` output can include personal details. Keep them private.
+For a [bug report](https://github.com/Varunsai1930/ResuSkill/issues/new?template=bug_report.yml), use fictional input. Run `doctor --bundle resuskill-debug.json` with a **new filename** separate from application data and your error log. Review the file first. It includes versions, OS, status codes and storage counts. It omits paths, raw diagnostics and log contents. The optional `RESUSKILL_ERROR_LOG` and `RESUSKILL_DEBUG=1` output can include personal details. Keep them private. Failed bundle attempts skip the error log to protect the destination.
 
 ## Multi-job resume packs
 

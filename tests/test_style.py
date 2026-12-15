@@ -22,7 +22,9 @@ class StyleTests(IsolatedHome):
         self.assertIn("flex-wrap: wrap", html)
         self.assertNotIn(".contact span { white-space: nowrap", html)
         self.assertNotIn("Private review", html)
-        self.assertIn("Private review", Path(output["review"]).read_text(encoding="utf-8"))
+        review = Path(output["review"]).read_text(encoding="utf-8")
+        self.assertIn("Private review", review)
+        self.assertRegex(review, r"td:first-child:not\(\[colspan\]\)\s*\{[^}]*white-space:\s*nowrap")
         self.assertGreater(render.pdf_stamp(profile.load(), package.load(job)["resume"])["render_version"], 3)
 
     def test_other_category_keeps_explicit_and_uncategorized_skills(self):

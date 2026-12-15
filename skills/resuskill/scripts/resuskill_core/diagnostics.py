@@ -16,6 +16,20 @@ ERROR_LOG_ENV = "RESUSKILL_ERROR_LOG"
 DEBUG_ENV = "RESUSKILL_DEBUG"
 
 
+def _check_destination(target: Path) -> None:
+    """A new file can still block later use of the profile, lock or job store."""
+    path = target.resolve()
+    root = store.data_root().resolve()
+    if not path.is_relative_to(root):
+        return
+    parts = path.relative_to(root).parts
+    if not parts or parts[0].casefold() in {
+        "profile.json", "format.json", "answer_bank.json", "project_evidence.json", "stories.json",
+        "jobs", "history", "imports", ".command-lock",
+    }:
+        raise ResuError("Diagnostics cannot use a ResuSkill data path. Choose a separate file.")
+
+
 def _data_summary(root: Path) -> dict:
     """Shape of the data directory; never reads profile, job, answer or resume content."""
     summary: dict[str, object] = {"exists": root.is_dir(), "profile_present": (root / "profile.json").is_file(),
@@ -44,10 +58,11 @@ def record(command: str | None, exc: BaseException, exit_code: int = 1) -> None:
             traceback.format_exception(type(exc), exc, exc.__traceback__))[-8000:]
     try:
         target = Path(path).expanduser()
+        _check_destination(target)
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except OSError:
+    except (OSError, RuntimeError, ValueError, ResuError):
         pass
 
 
@@ -72,6 +87,10 @@ def bundle(destination: str, pdf_smoke: bool = False) -> dict:
         # On Windows, exclusive creation can still follow a dangling symlink.
         if target.is_symlink():
             raise ResuError("Diagnostics destination is a symbolic link. Choose a new file.")
+        _check_destination(target)
+        log = os.environ.get(ERROR_LOG_ENV)
+        if log and target.resolve() == Path(log).expanduser().resolve():
+            raise ResuError("Choose a diagnostics file separate from RESUSKILL_ERROR_LOG.")
         stream = target.open("x", encoding="utf-8")
         try:
             with stream:

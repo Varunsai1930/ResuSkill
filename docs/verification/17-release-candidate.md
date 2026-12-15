@@ -52,7 +52,7 @@ The helper generates isolated draft records with the normal validation and print
 | Short | Name, contact line, dates, education, summary, skills, phone, email and working link destinations |
 | Long | Full portfolio URL, no horizontal clipping, sensible page breaks between roles, no blank page, skills together |
 | Multilingual | Zoë García 山田, Montréal, 東京, Aufgabenübersicht and परियोजना render and extract correctly |
-| All three | Check the resume and private review on a phone-width screen and a desktop. Confirm the salary question is only on the review page. Verify links by comparing destinations without navigating to fictional sites. |
+| All three | Check the resume and private review on a phone-width screen and a desktop. Keep status labels and question IDs on one line. Confirm the salary question is only on the review page. Verify links by comparing destinations without navigating to fictional sites. |
 
 Run `ats JOB --pdf FILE` with the corresponding example directory as `RESUSKILL_HOME`. Compare extracted content against the HTML and inspect a rasterization of each PDF. Poppler or optional pypdf can extract text. A clean text check alone cannot prove visual fit. If extracted characters are corrupt, compare another reader, retain the warning and do not claim universal compatibility.
 

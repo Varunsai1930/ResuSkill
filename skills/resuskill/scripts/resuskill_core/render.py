@@ -211,6 +211,12 @@ ins { background:var(--add); text-decoration:underline; }
 del { text-decoration:line-through; }
 .checks { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
 table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); vertical-align:top; }
+th:first-child, td:first-child:not([colspan]) { width:1%; white-space:nowrap; }
+@media (max-width:480px) {
+  body { padding:16px 10px; }
+  .card { padding:8px; }
+  td, th { padding:6px 3px; }
+}
 """
 
 

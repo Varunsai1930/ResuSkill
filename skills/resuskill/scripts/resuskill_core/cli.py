@@ -425,7 +425,7 @@ def cmd_demo(args) -> None:
 def cmd_doctor(args) -> int:
     from .doctor import check
 
-    if args.bundle:
+    if args.bundle is not None:
         result = diagnostics.bundle(args.bundle, args.pdf_smoke)
         destination = result.pop("bundle")
         summary = "Ready" if result["ready"] else "Setup errors found. Run doctor without --bundle for details"
@@ -842,6 +842,13 @@ def main(argv=None) -> int:
     if not hasattr(args, "json"):
         args.json = False
     command = " ".join(part for part in (getattr(args, "command", None), getattr(args, "action", None)) if part) or None
+
+    def record_error(exc: Exception) -> None:
+        # Logging a failed report could append private data to the report
+        # itself, even through a second name for the same file.
+        if not (args.command == "doctor" and args.bundle is not None):
+            diagnostics.record(command, exc)
+
     try:
         from contextlib import nullcontext
         isolated = args.command in ('demo', 'doctor') or (args.command == 'profile' and args.action == 'template')
@@ -851,17 +858,17 @@ def main(argv=None) -> int:
         print("error: interrupted", file=sys.stderr)
         return 130
     except ResuError as exc:
-        diagnostics.record(command, exc)
+        record_error(exc)
         print(f"error: {exc}", file=sys.stderr)
         for detail in exc.details:
             print(f"  - {detail}", file=sys.stderr)
         return 1
     except (OSError, UnicodeError) as exc:
-        diagnostics.record(command, exc)
+        record_error(exc)
         print(f"error: could not read or write the requested file: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:
-        diagnostics.record(command, exc)
+        record_error(exc)
         if os.environ.get(diagnostics.DEBUG_ENV):
             traceback.print_exc()
         else:

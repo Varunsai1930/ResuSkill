@@ -62,6 +62,7 @@ class DoctorTests(IsolatedHome):
                 self.assertIs(json.loads(target.read_text())["ready"], expected == 0)
         with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(["doctor", "--bundle", str(root / "absent" / "out")]), 1)
+            self.assertEqual(cli.main(["doctor", "--bundle", ""]), 1)
 
     def test_explicit_pdf_check_reports_failure_and_cleans_up(self):
         with mock.patch.object(render, "print_pdf", side_effect=ResuError("Browser launch failed")) as printer:
@@ -131,6 +132,41 @@ class DoctorTests(IsolatedHome):
         self.assertFalse(target.exists())
         self.assertEqual(store.profile_path().read_bytes(), before)
         profile.load()
+
+    def test_diagnostics_cannot_claim_reserved_storage_paths(self):
+        root = Path(self._tmp)
+        for name in ("profile.json", "format.json", "answer_bank.json", "project_evidence.json", "stories.json",
+                     "jobs", "history", "imports", ".command-lock"):
+            target = root / name
+            with self.subTest(name=name):
+                with self.assertRaises(ResuError):
+                    diagnostics.bundle(str(target))
+                with mock.patch.dict(os.environ, RESUSKILL_ERROR_LOG=str(target)):
+                    diagnostics.record("status", ValueError("private error"))
+                self.assertFalse(target.exists())
+        self.assertTrue(doctor.check()["ready"])
+
+    def test_bundle_cannot_share_an_error_log_or_append_to_it_on_failure(self):
+        target = Path(self._tmp) / "errors.jsonl"
+        with mock.patch.dict(os.environ, RESUSKILL_ERROR_LOG=str(target)), redirect_stdout(io.StringIO()), \
+                redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(["doctor", "--bundle", str(target)]), 1)
+            self.assertFalse(target.exists())
+            target.write_bytes(b"unchanged\n")
+            self.assertEqual(cli.main(["doctor", "--bundle", str(target)]), 1)
+            self.assertEqual(target.read_bytes(), b"unchanged\n")
+
+    def test_bundle_collision_does_not_log_through_an_alias_of_the_target(self):
+        target = Path(self._tmp) / "report.json"
+        target.write_bytes(b"unchanged\n")
+        log = target.with_name("log.jsonl")
+        try:
+            os.link(target, log)
+        except OSError:
+            self.skipTest("Hard links are unavailable on this file system")
+        with mock.patch.dict(os.environ, RESUSKILL_ERROR_LOG=str(log)), redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(["doctor", "--bundle", str(target)]), 1)
+        self.assertEqual(target.read_bytes(), b"unchanged\n")
 
     def test_bundle_rejects_a_link_before_attempting_to_open_it(self):
         # Windows can create a dangling link's destination even in exclusive mode.
