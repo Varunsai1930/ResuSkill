@@ -10,7 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
+# Console-script pytest and test discovery from another directory need the repo root.
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "skills" / "resuskill" / "scripts"))
+
 
 def fixture(name: str):
     path = FIXTURES / name

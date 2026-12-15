@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from evals import run as runner
 from helpers import IsolatedHome, ROOT
+from evals import run as runner
 
 
 class EvalRunnerTests(IsolatedHome):

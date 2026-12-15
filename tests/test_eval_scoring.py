@@ -6,8 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from evals import score as scorer
 from helpers import IsolatedHome, ROOT
+from evals import score as scorer
 
 
 class EvalScoringTests(IsolatedHome):
