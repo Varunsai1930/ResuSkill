@@ -102,6 +102,12 @@ class DeliveryTests(IsolatedHome):
         self.assertEqual(version.returncode, 0, version.stderr)
         self.assertIn("resuskill", version.stdout)
 
+    def test_upgrade_has_a_distinct_plugin_cache_key_and_matching_cli_version(self):
+        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        # Claude Code keeps the previous skill cached on same-version updates.
+        self.assertNotEqual(plugin["version"], "0.1.0")
+        self.assertEqual(self.cli_json("doctor")["version"], plugin["version"])
+
     def test_browser_override_expands_user_path_and_rejects_nonexecutables(self):
         executable = Path(self._tmp) / "browser"
         executable.write_text("fake browser", encoding="utf-8")

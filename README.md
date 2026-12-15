@@ -139,7 +139,7 @@ Each job has a directory under `~/.resuskill/jobs/<job-id>/`.
 - **Restore.** Copy the backup into a new empty directory. Point `RESUSKILL_HOME` there for a test session, run `doctor`, then verify `profile show` and `jobs` locally. Keep the damaged directory separate. Missing `format.json` means original v1 storage. Invalid markers stop writes. Never delete a format marker to force a downgrade.
 - **Uninstall.** Remove only the `resuskill` link or copied folder under the selected agent's skills directory. With the Claude plugin use `claude plugin uninstall resuskill@resuskill`, then optionally `claude plugin marketplace remove resuskill`. Restart the client. The application directory is separate and stays in place.
 
-Older approvals can become stale when validation rules change. Review any changed evidence and re-export PDFs from older renderers before recording submissions. See [CHANGELOG.md](CHANGELOG.md).
+Check the installed CLI with `python3 "<installed-skill>/scripts/resuskill.py" --version`. This candidate reports `0.1.1-rc.1`. Older approvals can become stale when validation rules change. Review any changed evidence and re-export PDFs from older renderers before recording submissions. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Troubleshooting
 

@@ -69,7 +69,9 @@ def bundle(destination: str, pdf_smoke: bool = False) -> dict:
     }
     target = Path(destination).expanduser()
     try:
-        # Exclusive creation refuses existing files and dangling symlinks.
+        # On Windows, exclusive creation can still follow a dangling symlink.
+        if target.is_symlink():
+            raise ResuError("Diagnostics destination is a symbolic link. Choose a new file.")
         stream = target.open("x", encoding="utf-8")
         try:
             with stream:

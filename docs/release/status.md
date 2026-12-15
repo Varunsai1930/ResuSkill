@@ -2,7 +2,9 @@
 
 Status: **NOT QUALIFIED — do not publish a beta tag yet.**
 
-## 0.1.0 candidate · 15 December 2026
+## 0.1.1-rc.1 candidate · 15 December 2026
+
+The installed 0.1.0 development plugin stayed cached when updated with the same version. The CLI and plugin now identify the candidate as `0.1.1-rc.1`. This internal version change does not publish a release. Align the draft and final version before any future publication.
 
 The repository is public. The release remains a draft. Use the head SHA of the candidate pull request and its linked checks to identify the build. Keep the exact revision, skill tree, client versions, private artifacts and test logs together. A build is eligible for the next step only after all twelve matrix jobs and the quality job pass on its code.
 

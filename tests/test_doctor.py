@@ -132,6 +132,14 @@ class DoctorTests(IsolatedHome):
         self.assertEqual(store.profile_path().read_bytes(), before)
         profile.load()
 
+    def test_bundle_rejects_a_link_before_attempting_to_open_it(self):
+        # Windows can create a dangling link's destination even in exclusive mode.
+        with mock.patch.object(Path, "is_symlink", return_value=True), \
+                mock.patch.object(Path, "open", side_effect=AssertionError("destination opened")), \
+                mock.patch.object(doctor, "check", return_value={"ready": True, "checks": []}), \
+                mock.patch.object(diagnostics, "_data_summary", return_value={}), self.assertRaises(ResuError):
+            diagnostics.bundle(str(Path(self._tmp) / "link"))
+
     def test_bundle_and_json_output_exclude_paths_check_details_and_log_contents(self):
         root = Path(self._tmp) / "private-employer"
         root.mkdir()

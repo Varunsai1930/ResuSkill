@@ -33,11 +33,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Identify the CLI and Claude Code plugin as `0.1.1-rc.1` so users of the 0.1.0 development build receive updated skill files instead of a cached installation. No tag or release was published.
+
 - Reorganize this changelog into versioned sections. Version `0.1.0` records the accumulated initial development history; it is not yet tagged or published.
 
 ## [0.1.0] - 2026-11-19
 
-Initial development version recorded in `.claude-plugin/plugin.json`. It has not been
+Initial development version used by the original Claude Code plugin. It has not been
 tagged or published; release qualification remains pending per
 [docs/release/status.md](docs/release/status.md).
 
