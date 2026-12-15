@@ -92,4 +92,6 @@ In addition to the scored cases, exercise job finding with fictional profiles an
 
 The original `cases.json` contains 25 cases. v7 preserves those and adds claim review, insights, pipeline, follow-ups, historical reporting, imports, project evidence, letters and stories. The development scripts default to v7. To reproduce the historical baseline, supply `--manifest evals/cases.json` to both `evals/run.py prepare` and `evals/score.py`. Do not count a historical score toward release.
 
+Each intermediate manifest contained an unchanged prefix of v7. For an older run, recover the original manifest bytes from [the archived evaluation directory](https://github.com/Varunsai1930/ResuSkill/tree/ed086ebdff59f7c5c4c9e40d48f37bdc0b1b2793/evals). Use that file with `--manifest` to match the recorded hash.
+
 Keep expectations and the manifest copy in the reviewer directory, outside the agent workspace. Check complete staged interactions and record actual model identity. Use LF endings for the versioned JSON files on every OS.

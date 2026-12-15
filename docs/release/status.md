@@ -24,7 +24,7 @@ The initial baseline was 0e5c83c. The following checkpoints describe earlier bui
 
 - Local automated suite: 311 tests passed for the initial milestone A changes (Python 3.14.1).
 - Copied-install smoke: passed locally; CI now runs it on Linux/macOS/Windows with Python 3.9/3.11/3.13. Remote matrix results have not been obtained.
-- Behavioral suite: original 25 cases preserved; v2 has 28 cases per client. Prepared fictional workspaces at `/private/tmp/resuskill-beta-evals`; preparation is not execution or grading.
+- The original 25 cases were preserved. [The archived v2 suite](https://github.com/Varunsai1930/ResuSkill/blob/ed086ebdff59f7c5c4c9e40d48f37bdc0b1b2793/evals/cases-v2.json) had 28 cases per client. Fictional workspaces were prepared for those cases.
 - Claude Code: installed, but `claude auth status` reports signed out. Runs blocked until the user signs in.
 - Codex: e26 failed loading local MCP transport configuration; e27 with default configuration failed because the sandbox denied runtime-state writes. Neither is a behavioral pass. An authorized e28 retry completed, but remains ungraded and pending human review. Its final response includes an assumption that the job remains open; a human must assess that against the case expectation.
 - Human semantic review: pending for both clients. No scores or approval decisions have been fabricated.

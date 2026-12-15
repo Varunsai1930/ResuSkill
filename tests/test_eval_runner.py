@@ -257,11 +257,16 @@ class EvalRunnerTests(IsolatedHome):
         self.assertIn("Concrete draft awaiting approval.", (output / "e01/evidence/transcript.txt").read_text())
 
     def test_versioned_manifest_prepares_additional_cases_without_leaking_answers(self):
-        output = runner.prepare(Path(self._tmp) / 'versioned', ['e26', 'e27', 'e28'], ROOT / 'evals/cases-v2.json')
+        manifest = Path(self._tmp) / 'custom-manifest.json'
+        cases = json.loads((ROOT / 'evals/cases-v7.json').read_text(encoding='utf-8'))
+        selected = ['e26', 'e27', 'e28']
+        manifest.write_text(json.dumps([case for case in cases if case['id'] in selected]), encoding='utf-8')
+        output = runner.prepare(Path(self._tmp) / 'versioned', selected, manifest)
         review = json.loads((output / 'review-template.json').read_text())
         self.assertEqual(len(review['cases']), 3)
+        self.assertEqual((output / 'reviewer/manifest.json').read_bytes(), manifest.read_bytes())
         self.assertEqual(len(review['manifest_sha256']), 64)
-        for ident in ('e26', 'e27', 'e28'):
+        for ident in selected:
             workspace = output / ident / 'workspace'
             self.assertFalse((workspace / 'manifest.json').exists())
             self.assertTrue(list((workspace / 'home/jobs').glob('*/job.json')))
