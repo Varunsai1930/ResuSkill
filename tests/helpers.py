@@ -17,6 +17,16 @@ def fixture(name: str):
     return path.read_text(encoding="utf-8") if path.suffix == ".txt" else json.loads(path.read_text(encoding="utf-8"))
 
 
+def seed_job(with_requirements: bool = True) -> str:
+    from resuskill_core import jobs, profile
+
+    profile.save(fixture("profile.json"))
+    job = jobs.add("Demo Corp", "Backend Engineering Intern", fixture("job.txt"), "Austin, TX")
+    if with_requirements:
+        jobs.set_requirements(job["id"], fixture("requirements.json"))
+    return job["id"]
+
+
 class IsolatedHome(unittest.TestCase):
     """Each test gets its own RESUSKILL_HOME."""
 
@@ -33,10 +43,4 @@ class IsolatedHome(unittest.TestCase):
         shutil.rmtree(self._tmp, ignore_errors=True)
 
     def seed(self, with_requirements: bool = True) -> str:
-        from resuskill_core import jobs, profile
-
-        profile.save(fixture("profile.json"))
-        job = jobs.add("Demo Corp", "Backend Engineering Intern", fixture("job.txt"), "Austin, TX")
-        if with_requirements:
-            jobs.set_requirements(job["id"], fixture("requirements.json"))
-        return job["id"]
+        return seed_job(with_requirements)

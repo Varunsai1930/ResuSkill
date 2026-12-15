@@ -1,7 +1,6 @@
 """Pytest fixtures for optional pytest runs; CI uses `unittest discover`.
 
-The fixtures mirror tests/helpers.py so new tests can avoid duplicating profile and
-job setup. They do not replace the existing unittest classes.
+The fixtures share profile and job setup with the unittest classes.
 """
 
 import os
@@ -11,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS))
-sys.path.insert(0, str(ROOT / "skills" / "resuskill" / "scripts"))
+
+from helpers import ROOT, seed_job  # noqa: E402
 
 
 @pytest.fixture
@@ -27,12 +26,7 @@ def isolated_home(tmp_path, monkeypatch):
 @pytest.fixture
 def seeded_home(isolated_home):
     """Isolated home with the fixture profile, job and requirements saved."""
-    from helpers import fixture
-    from resuskill_core import jobs, profile
-
-    profile.save(fixture("profile.json"))
-    job = jobs.add("Demo Corp", "Backend Engineering Intern", fixture("job.txt"), "Austin, TX")
-    jobs.set_requirements(job["id"], fixture("requirements.json"))
+    seed_job()
     return isolated_home
 
 
