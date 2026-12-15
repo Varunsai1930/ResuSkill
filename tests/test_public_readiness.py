@@ -343,6 +343,21 @@ class PublicReadinessTests(IsolatedHome):
         for text in ("I build Python services", "I enjoy building Python tools", "Replacement draft", profile.load()["summary"]):
             self.assertIn(text, html)
 
+    def test_demo_pairs_each_question_with_its_answer_for_narrow_screens(self):
+        output = demo.create(str(Path(self._tmp) / "phone review"))
+        page = Path(output["review"]).read_text(encoding="utf-8")
+        answers = page.split("<h2>Answers</h2>")[1]
+        self.assertNotIn("<table", answers)
+        self.assertEqual(answers.count("<dt>"), 2)
+        self.assertEqual(answers.count("<dd>"), 2)
+        first, second = answers.split("<dt>")[1:]
+        self.assertIn("q1 · Required", first)
+        self.assertIn("Why are you interested", first.split("</dt>")[0])
+        self.assertIn("I build Python tools", first.split("<dd>")[1])
+        self.assertIn("q2 · Optional", second)
+        self.assertIn("desired salary", second.split("</dt>")[0])
+        self.assertIn("User input required", second.split("<dd>")[1])
+
     def test_installer_copy_runs_from_path_with_spaces_and_rejects_conflict(self):
         if os.name == "nt" or not shutil.which("bash"):
             self.skipTest("Bash installer is tested on Unix; Windows supports manual copy")

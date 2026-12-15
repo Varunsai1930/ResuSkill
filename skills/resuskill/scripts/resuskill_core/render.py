@@ -201,7 +201,10 @@ h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 10px; 
 .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid currentColor; }
 .met { color:var(--met); } .unmet { color:var(--unmet); } .unknown { color:var(--unknown); }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-@media (max-width:700px) { .grid { grid-template-columns:1fr; } }
+.answer { display:grid; grid-template-columns:1fr 3fr; gap:12px; padding:6px 0; }
+.answer + .answer { border-top:1px solid var(--line); padding-top:14px; }
+.answer dd { margin:0; }
+@media (max-width:700px) { .grid, .answer { grid-template-columns:1fr; } }
 .orig { background:var(--orig); border-radius:6px; padding:8px; }
 .prop { background:var(--add); border-radius:6px; padding:8px; }
 .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
@@ -323,10 +326,12 @@ def review_html(job: dict, prof: dict, pkg: dict, proposal: dict | None) -> str:
         if saved and pending_answer:
             draft = draft_card(pending_answer, 'Replacement draft (pending review)')
         answer_rows.append(
-            f"<tr><td>{_e(a['id'])}{' *' if a['required'] else ''}</td><td>{_e(a['question'])}</td>"
-            f"<td><span class='pill {'met' if a['resolved'] else 'unknown'}'>{_e(a['label'])}</span><br>"
-            f"{content}{draft}</td></tr>")
-    answer_rows = "".join(answer_rows) or "<tr><td colspan=3 class='meta'>No questions added.</td></tr>"
+            f"<div class='answer'><dt><span class='meta'>{_e(a['id'])} · {'Required' if a['required'] else 'Optional'}</span>"
+            f"<br><strong>{_e(a['question'])}</strong></dt>"
+            f"<dd><span class='pill {'met' if a['resolved'] else 'unknown'}'>{_e(a['label'])}</span><br>"
+            f"{content}{draft}</dd></div>")
+    answer_section = (f"<dl class='card'>{''.join(answer_rows)}</dl>" if answer_rows
+                      else "<p class='meta'>No questions added.</p>")
     from . import letters
     letter_review = letters.review_section(pkg, job, prof)
     pending = proposal["proposal"] if proposal else None
@@ -354,7 +359,7 @@ Rule checks run again for this review; they do not approve content or clear a st
 {_bullet_pairs(job, prof, pending, 'Latest proposal (not accepted)') if pending and pending != pkg.get('resume') else ''}
 {letter_review}
 <h2>Answers</h2>
-<div class="card"><table><tr><th>ID</th><th>Question</th><th>Answer</th></tr>{answer_rows}</table></div>
+{answer_section}
 <p class="meta">Automated checks catch invented numbers, technologies and credentials. They cannot judge meaning: read every proposed line against its original.</p>
 </main>"""
     return f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Review — {_e(job['company'])}</title><style>{_REVIEW_CSS}</style></head><body>{body}</body></html>"
